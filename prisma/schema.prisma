@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String              @id @default(uuid())
+  fullName      String
+  cnic          String              @unique
+  mobile        String
+  passwordHash  String
+  role          Role                @default(USER)
+  walletAddress String?
+  vehicle       Vehicle?
+  transactions  TransactionMirror[]
+}
+
+model Vehicle {
+  id            String @id @default(uuid())
+  userId        String @unique
+  vehicleNumber String
+  vehicleType   String
+  vehicleModel  String
+  tagId         String @unique
+  user          User   @relation(fields: [userId], references: [id])
+}
+
+model Plaza {
+  id         String @id @default(uuid())
+  plazaName  String
+  tollAmount Float
+  status     String @default("active")
+}
+
+model TransactionMirror {
+  id        String   @id @default(uuid())
+  userId    String
+  tagId     String
+  plazaId   String
+  amount    Float
+  txHash    String
+  status    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  USER
+  OPERATOR
+  ADMIN
+}
