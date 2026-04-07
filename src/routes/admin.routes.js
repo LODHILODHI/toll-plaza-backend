@@ -6,10 +6,14 @@ const {
   createPlaza,
   updatePlaza,
   getAllTransactions,
+  getAllUsers,
 } = require("../controllers/admin.controller");
 
 // All admin routes require ADMIN role
 router.use(authMiddleware, roleMiddleware(["ADMIN"]));
+
+// GET /api/admin/users
+router.get("/users", getAllUsers);
 
 // POST /api/admin/plazas
 router.post("/plazas", createPlaza);

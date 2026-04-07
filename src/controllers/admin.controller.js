@@ -76,4 +76,27 @@ const getAllTransactions = async (req, res) => {
   }
 };
 
-module.exports = { createPlaza, updatePlaza, getAllTransactions };
+// GET /api/admin/users — return all users
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { fullName: "asc" },
+      select: {
+        id: true,
+        fullName: true,
+        cnic: true,
+        mobile: true,
+        role: true,
+        walletAddress: true,
+        vehicle: true,
+      },
+    });
+
+    res.json({ users });
+  } catch (error) {
+    console.error("GetAllUsers error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+module.exports = { createPlaza, updatePlaza, getAllTransactions, getAllUsers };
