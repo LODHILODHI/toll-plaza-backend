@@ -1,6 +1,8 @@
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 const { getBalance, topUp } = require("../services/blockchain.service");
+const { mapBlockchainError } = require("../utils/blockchainErrors");
+const { writeAudit } = require("../utils/auditLog");
 
 // GET /api/wallet/balance
 const getWalletBalance = async (req, res) => {
@@ -22,7 +24,13 @@ const getWalletBalance = async (req, res) => {
     });
   } catch (error) {
     console.error("GetWalletBalance error:", error);
-    res.status(500).json({ error: "Failed to fetch balance" });
+    const rpcHint = mapBlockchainError(error);
+    if (rpcHint) {
+      return res.status(rpcHint.status).json({ error: rpcHint.error });
+    }
+    res.status(500).json({
+      error: error?.message || "Failed to fetch balance",
+    });
   }
 };
 
@@ -49,14 +57,17 @@ const rechargeWallet = async (req, res) => {
     const txHash = await topUp(user.walletAddress, amount);
 
     // Save mirror record
-    const vehicle = await prisma.vehicle.findUnique({
-      where: { userId: req.user.id },
+    const userRow = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: { vehicle: true },
     });
+    const tagForMirror =
+      userRow?.vehicle?.tagId || userRow?.tagId || "N/A";
 
     await prisma.transactionMirror.create({
       data: {
         userId: req.user.id,
-        tagId: vehicle ? vehicle.tagId : "N/A",
+        tagId: tagForMirror,
         plazaId: "RECHARGE",
         amount: parseFloat(amount),
         txHash,
@@ -67,6 +78,14 @@ const rechargeWallet = async (req, res) => {
     // Get updated balance
     const newBalance = await getBalance(user.walletAddress);
 
+    await writeAudit({
+      actorId: req.user.id,
+      action: "WALLET_RECHARGE",
+      resource: `user:${req.user.id}`,
+      details: { amount: parseFloat(amount), txHash },
+      req,
+    });
+
     res.json({
       message: "Wallet recharged successfully",
       txHash,
@@ -76,7 +95,13 @@ const rechargeWallet = async (req, res) => {
     });
   } catch (error) {
     console.error("RechargeWallet error:", error);
-    res.status(500).json({ error: "Failed to recharge wallet" });
+    const rpcHint = mapBlockchainError(error);
+    if (rpcHint) {
+      return res.status(rpcHint.status).json({ error: rpcHint.error });
+    }
+    res.status(500).json({
+      error: error?.message || "Failed to recharge wallet",
+    });
   }
 };
 

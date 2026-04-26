@@ -1,0 +1,34 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "TollPay API",
+    "version": "2.0.0",
+    "description": "Expert extensions: operator shifts, blocklist, audit, admin stats/exports, session refresh cookie."
+  },
+  "servers": [{ "url": "/", "description": "Same host as backend (use full URL in Postman)" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register": { "post": { "summary": "Register (always USER)" } },
+    "/api/auth/login": { "post": { "summary": "Login; sets httpOnly refresh cookie" } },
+    "/api/auth/refresh": { "post": { "summary": "New accessToken from refresh cookie" } },
+    "/api/auth/logout": { "post": { "summary": "Revoke refresh session" } },
+    "/api/user/me": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Profile" } },
+    "/api/operator/shifts/start": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Start shift" } },
+    "/api/operator/shifts/end": { "post": { "security": [{ "bearerAuth": [] }], "summary": "End shift" } },
+    "/api/operator/shifts/current": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Open shift" } },
+    "/api/operator/shifts/{id}/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Shift totals" } },
+    "/api/toll/charge": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Charge toll (operator needs open shift)" } },
+    "/api/admin/stats/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Revenue stats" } },
+    "/api/admin/system/health": { "get": { "security": [{ "bearerAuth": [] }], "summary": "DB + RPC" } },
+    "/api/admin/export/transactions": { "get": { "security": [{ "bearerAuth": [] }], "summary": "CSV download" } },
+    "/api/admin/blocklist": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List blocks" }, "post": { "security": [{ "bearerAuth": [] }], "summary": "Add block" } }
+  }
+}

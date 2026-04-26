@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ur">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TollPay — Demo accounts (seed)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        margin: 0;
+        padding: 2rem 1.5rem;
+        background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 45%, #0f172a 100%);
+        min-height: 100vh;
+        color: #e2e8f0;
+      }
+      .wrap {
+        max-width: 920px;
+        margin: 0 auto;
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 16px;
+        padding: 2rem 2.25rem;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      }
+      h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        margin: 0 0 1.75rem;
+        font-size: 0.95rem;
+        color: #94a3b8;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+      }
+      thead th {
+        text-align: left;
+        padding: 0.75rem 1rem;
+        background: rgba(56, 189, 248, 0.15);
+        color: #7dd3fc;
+        font-weight: 600;
+        border-bottom: 2px solid rgba(56, 189, 248, 0.35);
+      }
+      tbody td {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+        vertical-align: top;
+      }
+      tbody tr:hover td {
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .role {
+        font-weight: 700;
+        color: #fbbf24;
+        white-space: nowrap;
+      }
+      .mono {
+        font-family: ui-monospace, "Cascadia Code", monospace;
+        font-size: 0.88rem;
+        letter-spacing: 0.02em;
+        color: #fef08a;
+      }
+      .note {
+        margin-top: 1.5rem;
+        padding: 1rem 1.1rem;
+        background: rgba(30, 41, 59, 0.8);
+        border-radius: 10px;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+        line-height: 1.55;
+        border-left: 4px solid #38bdf8;
+      }
+      .foot {
+        margin-top: 1.25rem;
+        font-size: 0.8rem;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>TollPay — Demo logins</h1>
+      <p class="sub">
+        Login API: <span class="mono">POST /api/auth/login</span> — body mein
+        <strong>CNIC</strong> + <strong>password</strong> (yahan CNIC hi username ki tarah use hota hai).
+        <br />
+        Ye accounts <span class="mono">npx prisma db seed</span> se bante hain (<code>prisma/seed.js</code>).
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Display name</th>
+            <th>CNIC (login)</th>
+            <th>Password</th>
+            <th>Mobile</th>
+            <th>App area</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="role">ADMIN</span></td>
+            <td>Administrator</td>
+            <td class="mono">3740535007303</td>
+            <td class="mono">03125656182</td>
+            <td class="mono">03125656182</td>
+            <td>Admin panel — plazas, users, transactions</td>
+          </tr>
+          <tr>
+            <td><span class="role">USER</span></td>
+            <td>Demo User</td>
+            <td class="mono">3740535007304</td>
+            <td class="mono">03125656183</td>
+            <td class="mono">03125656183</td>
+            <td>Dashboard, wallet, QR / vehicle</td>
+          </tr>
+          <tr>
+            <td><span class="role">OPERATOR</span></td>
+            <td>Demo Operator</td>
+            <td class="mono">3740535007305</td>
+            <td class="mono">03125656184</td>
+            <td class="mono">03125656184</td>
+            <td>Toll booth — charge toll</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <strong>Tag ID:</strong> har account par seed ke waqt alag <span class="mono">TAG-XXXXXX</span> generate
+        hota hai — exact value DB / <span class="mono">GET /api/user/me</span> ya login response se dekho.
+        <br /><br />
+        <strong>Plazas:</strong> seed 5 toll plazas bhi daalta hai (toll amounts alag-alag).
+      </div>
+
+      <p class="foot">
+        Screenshot: is file ko browser mein kholain — <span class="mono">frontend/demo-accounts-screenshot.html</span>
+      </p>
+    </div>
+  </body>
+</html>

@@ -9,11 +9,12 @@ const generateTagId = async () => {
     const randomDigits = Math.floor(100000 + Math.random() * 900000); // 6 digits
     tagId = `TAG-${randomDigits}`;
 
-    const existingVehicle = await prisma.vehicle.findUnique({
-      where: { tagId },
-    });
+    const [existingVehicle, existingUser] = await Promise.all([
+      prisma.vehicle.findUnique({ where: { tagId } }),
+      prisma.user.findUnique({ where: { tagId } }),
+    ]);
 
-    exists = !!existingVehicle;
+    exists = !!(existingVehicle || existingUser);
   }
 
   return tagId;

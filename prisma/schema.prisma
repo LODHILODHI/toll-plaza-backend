@@ -8,15 +8,83 @@ datasource db {
 }
 
 model User {
-  id            String              @id @default(uuid())
-  fullName      String
-  cnic          String              @unique
-  mobile        String
-  passwordHash  String
-  role          Role                @default(USER)
-  walletAddress String?
-  vehicle       Vehicle?
-  transactions  TransactionMirror[]
+  id               String              @id @default(uuid())
+  fullName         String
+  cnic             String              @unique
+  mobile           String
+  passwordHash     String
+  role             Role                @default(USER)
+  accountStatus    AccountStatus       @default(ACTIVE)
+  walletAddress    String?
+  tagId            String?             @unique
+  vehicle          Vehicle?
+  transactions     TransactionMirror[]
+  operatorPlazas   OperatorPlaza[]
+  operatorShifts   OperatorShift[]     @relation("ShiftOperator")
+  createdBlocklist BlocklistEntry[]    @relation("BlockCreator")
+  auditLogs        AuditLog[]          @relation("AuditActor")
+  sessions         Session[]
+}
+
+model Session {
+  id             String    @id @default(uuid())
+  userId         String
+  refreshLookup  String    @unique
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OperatorPlaza {
+  id         String @id @default(uuid())
+  operatorId String
+  plazaId    String
+  operator   User   @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  plaza      Plaza  @relation(fields: [plazaId], references: [id], onDelete: Cascade)
+
+  @@unique([operatorId, plazaId])
+}
+
+model OperatorShift {
+  id           String              @id @default(uuid())
+  operatorId   String
+  plazaId      String?
+  status       ShiftStatus         @default(OPEN)
+  startedAt    DateTime            @default(now())
+  endedAt      DateTime?
+  operator     User                @relation("ShiftOperator", fields: [operatorId], references: [id], onDelete: Cascade)
+  plaza        Plaza?              @relation(fields: [plazaId], references: [id], onDelete: SetNull)
+  transactions TransactionMirror[]
+}
+
+model BlocklistEntry {
+  id          String      @id @default(uuid())
+  kind        BlockKind
+  value       String
+  reason      String?     @db.Text
+  active      Boolean     @default(true)
+  createdById String?
+  createdAt   DateTime    @default(now())
+  createdBy   User?       @relation("BlockCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([kind, value, active])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  resource  String
+  details   Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
 }
 
 model Vehicle {
@@ -30,26 +98,46 @@ model Vehicle {
 }
 
 model Plaza {
-  id         String @id @default(uuid())
-  plazaName  String
-  tollAmount Float
-  status     String @default("active")
+  id             String            @id @default(uuid())
+  plazaName      String
+  tollAmount     Float
+  status         String            @default("active")
+  operatorPlazas OperatorPlaza[]
+  operatorShifts OperatorShift[]
 }
 
 model TransactionMirror {
-  id        String   @id @default(uuid())
-  userId    String
-  tagId     String
-  plazaId   String
-  amount    Float
-  txHash    String
-  status    String
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  id              String          @id @default(uuid())
+  userId          String
+  tagId           String
+  plazaId         String
+  amount          Float
+  txHash          String
+  status          String
+  createdAt       DateTime        @default(now())
+  shiftId         String?
+  idempotencyKey  String?         @unique
+  user            User            @relation(fields: [userId], references: [id])
+  shift           OperatorShift?  @relation(fields: [shiftId], references: [id], onDelete: SetNull)
 }
 
 enum Role {
   USER
   OPERATOR
   ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+enum BlockKind {
+  TAG
+  CNIC
 }

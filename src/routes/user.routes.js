@@ -8,8 +8,9 @@ const {
   getMyTagQR,
 } = require("../controllers/user.controller");
 
-// GET /api/user/me
+// GET /api/me (legacy) and GET /api/user/me (spec)
 router.get("/me", authMiddleware, getMe);
+router.get("/user/me", authMiddleware, getMe);
 
 // POST /api/vehicle/register
 router.post("/vehicle/register", authMiddleware, registerVehicle);

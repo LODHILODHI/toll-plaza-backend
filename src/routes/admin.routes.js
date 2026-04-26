@@ -3,25 +3,49 @@ const router = express.Router();
 const authMiddleware = require("../middleware/auth.middleware");
 const roleMiddleware = require("../middleware/role.middleware");
 const {
+  listPlazasAdmin,
   createPlaza,
   updatePlaza,
   getAllTransactions,
   getAllUsers,
+  updateUserRole,
 } = require("../controllers/admin.controller");
+const {
+  statsSummary,
+  systemHealth,
+  exportTransactionsCsv,
+  exportAuditCsv,
+  listBlocklist,
+  addBlocklist,
+  updateBlocklist,
+  setOperatorPlazas,
+  reconcileSample,
+  updateAccountStatus,
+} = require("../controllers/admin.expert.controller");
 
 // All admin routes require ADMIN role
 router.use(authMiddleware, roleMiddleware(["ADMIN"]));
 
-// GET /api/admin/users
+router.get("/stats/summary", statsSummary);
+router.get("/system/health", systemHealth);
+router.get("/export/transactions", exportTransactionsCsv);
+router.get("/export/audit", exportAuditCsv);
+router.get("/reconcile", reconcileSample);
+
+router.get("/blocklist", listBlocklist);
+router.post("/blocklist", addBlocklist);
+router.patch("/blocklist/:id", updateBlocklist);
+
+router.put("/operators/:operatorId/plazas", setOperatorPlazas);
+
 router.get("/users", getAllUsers);
+router.patch("/users/:id/role", updateUserRole);
+router.patch("/users/:id/account-status", updateAccountStatus);
 
-// POST /api/admin/plazas
+router.get("/plazas", listPlazasAdmin);
 router.post("/plazas", createPlaza);
-
-// PUT /api/admin/plazas/:id
 router.put("/plazas/:id", updatePlaza);
 
-// GET /api/admin/transactions
 router.get("/transactions", getAllTransactions);
 
 module.exports = router;

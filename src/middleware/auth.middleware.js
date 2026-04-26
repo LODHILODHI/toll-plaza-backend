@@ -16,10 +16,17 @@ const authMiddleware = async (req, res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
+      include: {
+        operatorPlazas: { select: { plazaId: true } },
+      },
     });
 
     if (!user) {
       return res.status(401).json({ error: "User not found" });
+    }
+
+    if (user.accountStatus !== "ACTIVE") {
+      return res.status(403).json({ error: "Account suspended" });
     }
 
     req.user = user;

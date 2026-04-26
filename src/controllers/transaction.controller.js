@@ -9,7 +9,23 @@ const getMyTransactions = async (req, res) => {
       orderBy: { createdAt: "desc" },
     });
 
-    res.json({ transactions });
+    const enriched = await Promise.all(
+      transactions.map(async (t) => {
+        if (t.plazaId === "RECHARGE") {
+          return { ...t, plazaName: "Wallet recharge", kind: "RECHARGE" };
+        }
+        const plaza = await prisma.plaza.findUnique({
+          where: { id: t.plazaId },
+        });
+        return {
+          ...t,
+          plazaName: plaza?.plazaName ?? null,
+          kind: "TOLL",
+        };
+      })
+    );
+
+    res.json({ transactions: enriched });
   } catch (error) {
     console.error("GetMyTransactions error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -34,7 +50,24 @@ const getTransactionById = async (req, res) => {
       return res.status(403).json({ error: "Forbidden" });
     }
 
-    res.json({ transaction });
+    let plazaName =
+      transaction.plazaId === "RECHARGE"
+        ? "Wallet recharge"
+        : null;
+    if (transaction.plazaId !== "RECHARGE") {
+      const plaza = await prisma.plaza.findUnique({
+        where: { id: transaction.plazaId },
+      });
+      plazaName = plaza?.plazaName ?? null;
+    }
+
+    res.json({
+      transaction: {
+        ...transaction,
+        plazaName,
+        kind: transaction.plazaId === "RECHARGE" ? "RECHARGE" : "TOLL",
+      },
+    });
   } catch (error) {
     console.error("GetTransactionById error:", error);
     res.status(500).json({ error: "Internal server error" });

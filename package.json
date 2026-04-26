@@ -8,6 +8,9 @@
     "dev": "nodemon src/app.js",
     "compile": "npx hardhat compile",
     "deploy": "npx hardhat run scripts/deploy.js --network localhost",
+    "chain": "npx hardhat node",
+    "dev:with-chain": "wait-on tcp:127.0.0.1:8545 && npm run deploy && npm run dev",
+    "dev:all": "node scripts/dev-all.js",
     "prisma:migrate": "npx prisma migrate dev --name init",
     "prisma:seed": "node prisma/seed.js",
     "prisma:generate": "npx prisma generate"
@@ -23,14 +26,19 @@
     "dotenv": "^16.4.7",
     "ethers": "^6.13.5",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.4.1",
     "jsonwebtoken": "^9.0.2",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "concurrently": "^9.1.2",
     "hardhat": "^2.22.19",
     "nodemon": "^3.1.9",
-    "prisma": "^6.6.0"
+    "prisma": "^6.6.0",
+    "wait-on": "^8.0.1"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

@@ -21,7 +21,9 @@ const getMe = async (req, res) => {
       cnic: user.cnic,
       mobile: user.mobile,
       role: user.role,
+      accountStatus: user.accountStatus,
       walletAddress: user.walletAddress,
+      tagId: user.tagId,
       vehicle: user.vehicle || null,
     });
   } catch (error) {
@@ -50,8 +52,15 @@ const registerVehicle = async (req, res) => {
         .json({ error: "User already has a registered vehicle" });
     }
 
-    // Generate unique tag ID
-    const tagId = await generateTagId();
+    const userRow = await prisma.user.findUnique({ where: { id: req.user.id } });
+    let tagId = userRow.tagId;
+    if (!tagId) {
+      tagId = await generateTagId();
+      await prisma.user.update({
+        where: { id: req.user.id },
+        data: { tagId },
+      });
+    }
 
     const vehicle = await prisma.vehicle.create({
       data: {
@@ -76,15 +85,17 @@ const registerVehicle = async (req, res) => {
 // GET /api/tag/me
 const getMyTag = async (req, res) => {
   try {
-    const vehicle = await prisma.vehicle.findUnique({
-      where: { userId: req.user.id },
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: { vehicle: true },
     });
 
-    if (!vehicle) {
-      return res.status(404).json({ error: "No vehicle registered" });
+    const tagId = user?.vehicle?.tagId || user?.tagId;
+    if (!tagId) {
+      return res.status(404).json({ error: "No Tag ID assigned yet" });
     }
 
-    res.json({ tagId: vehicle.tagId });
+    res.json({ tagId });
   } catch (error) {
     console.error("GetMyTag error:", error);
     res.status(500).json({ error: "Internal server error" });
@@ -94,17 +105,19 @@ const getMyTag = async (req, res) => {
 // GET /api/tag/qr
 const getMyTagQR = async (req, res) => {
   try {
-    const vehicle = await prisma.vehicle.findUnique({
-      where: { userId: req.user.id },
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: { vehicle: true },
     });
 
-    if (!vehicle) {
-      return res.status(404).json({ error: "No vehicle registered" });
+    const tagId = user?.vehicle?.tagId || user?.tagId;
+    if (!tagId) {
+      return res.status(404).json({ error: "No Tag ID assigned yet" });
     }
 
-    const qrBase64 = await generateQR(vehicle.tagId);
+    const qrBase64 = await generateQR(tagId);
 
-    res.json({ tagId: vehicle.tagId, qrCode: qrBase64 });
+    res.json({ tagId, qrCode: qrBase64 });
   } catch (error) {
     console.error("GetMyTagQR error:", error);
     res.status(500).json({ error: "Internal server error" });
