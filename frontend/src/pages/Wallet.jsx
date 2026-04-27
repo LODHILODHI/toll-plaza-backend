@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const LOW_BALANCE_PKR = 200;
 
 export default function Wallet() {
+  const { user } = useAuth();
   const [balance, setBalance] = useState(null);
   const [amount, setAmount] = useState("500");
   const [msg, setMsg] = useState("");
@@ -43,9 +47,20 @@ export default function Wallet() {
     }
   };
 
+  const balNum =
+    balance != null && Number.isFinite(Number(balance.balance)) ? Number(balance.balance) : null;
+  const lowBalance =
+    user?.role === "USER" && balNum !== null && balNum < LOW_BALANCE_PKR;
+
   return (
     <div>
       <h1>Wallet</h1>
+      {lowBalance ? (
+        <div className="banner-warn">
+          Balance is under <strong>{LOW_BALANCE_PKR}</strong> {balance?.currency || "PKR"}. Top up
+          before your next toll.
+        </div>
+      ) : null}
       <div className="card">
         <p>
           On-chain balance (prototype contract):{" "}

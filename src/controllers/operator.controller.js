@@ -1,5 +1,12 @@
 const { PrismaClient } = require("@prisma/client");
 const { writeAudit } = require("../utils/auditLog");
+const {
+  parseRange,
+  tollTxsInRangeForOperators,
+  aggregateOperatorRollup,
+  shiftsOverlappingRange,
+  enrichShiftsWithScanStats,
+} = require("../services/operatorAnalytics.service");
 
 const prisma = new PrismaClient();
 
@@ -92,6 +99,33 @@ const currentShift = async (req, res) => {
   }
 };
 
+// GET /api/operator/stats/summary?from=&to=
+const myOperatorStats = async (req, res) => {
+  try {
+    if (req.user.role !== "OPERATOR") {
+      return res.status(403).json({ error: "Only operators can view this dashboard" });
+    }
+    const { from, to } = parseRange(req.query);
+    const id = req.user.id;
+    const txs = await tollTxsInRangeForOperators([id], from, to);
+    const rollup = aggregateOperatorRollup(txs);
+    const agg = rollup.get(id) || { scanCount: 0, totalRevenue: 0 };
+    const shifts = await shiftsOverlappingRange([id], from, to);
+    const shiftRows = await enrichShiftsWithScanStats(shifts, from, to);
+    res.json({
+      range: { from, to },
+      summary: {
+        scanCount: agg.scanCount,
+        totalRevenue: agg.totalRevenue,
+      },
+      shifts: shiftRows,
+    });
+  } catch (e) {
+    console.error("myOperatorStats", e);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 // GET /api/operator/shifts/:id/summary
 const shiftSummary = async (req, res) => {
   try {
@@ -123,4 +157,11 @@ const shiftSummary = async (req, res) => {
   }
 };
 
-module.exports = { startShift, endShift, currentShift, shiftSummary, getOpenShift };
+module.exports = {
+  startShift,
+  endShift,
+  currentShift,
+  shiftSummary,
+  getOpenShift,
+  myOperatorStats,
+};

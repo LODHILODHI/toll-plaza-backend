@@ -1,11 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client.js";
+import { useAuth } from "../context/AuthContext.jsx";
+
+const LOW_BALANCE_PKR = 200;
+
+function travellerTier(tollCount) {
+  if (tollCount >= 50) return { label: "Gold traveller", emoji: "🏆", hint: "Heavy network use" };
+  if (tollCount >= 20) return { label: "Silver traveller", emoji: "🥈", hint: "Regular crossings" };
+  if (tollCount >= 5) return { label: "Bronze traveller", emoji: "🥉", hint: "Building the habit" };
+  return { label: "Explorer", emoji: "🛣️", hint: "Every trip counts" };
+}
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [me, setMe] = useState(null);
   const [balance, setBalance] = useState(null);
   const [qr, setQr] = useState(null);
   const [recent, setRecent] = useState([]);
+  const [allTx, setAllTx] = useState([]);
   const [error, setError] = useState("");
   const [vehicleForm, setVehicleForm] = useState({
     vehicleNumber: "",
@@ -24,7 +36,9 @@ export default function Dashboard() {
       ]);
       setMe(profile);
       setBalance(bal);
-      setRecent((txRes.transactions || []).slice(0, 5));
+      const list = txRes.transactions || [];
+      setAllTx(list);
+      setRecent(list.slice(0, 5));
       try {
         const q = await api("/api/tag/qr");
         setQr(q);
@@ -39,6 +53,15 @@ export default function Dashboard() {
   useEffect(() => {
     load();
   }, []);
+
+  const tollTrips = useMemo(
+    () => allTx.filter((t) => t.plazaId !== "RECHARGE" && t.kind !== "RECHARGE").length,
+    [allTx]
+  );
+  const tier = travellerTier(tollTrips);
+  const balNum =
+    balance != null && Number.isFinite(Number(balance.balance)) ? Number(balance.balance) : null;
+  const lowBalance = user?.role === "USER" && balNum !== null && balNum < LOW_BALANCE_PKR;
 
   const registerVehicle = async (e) => {
     e.preventDefault();
@@ -60,6 +83,28 @@ export default function Dashboard() {
   return (
     <div>
       <h1>Dashboard</h1>
+
+      {lowBalance ? (
+        <div className="banner-warn">
+          <strong>Low balance</strong> — {balNum?.toFixed(2)} {balance?.currency || "PKR"} is below{" "}
+          {LOW_BALANCE_PKR}. Recharge soon so toll scans do not fail on-chain.
+        </div>
+      ) : null}
+
+      {user?.role === "USER" && (
+        <div className="card traveller-card">
+          <h2 style={{ marginTop: 0 }}>
+            {tier.emoji} {tier.label}
+          </h2>
+          <p style={{ marginBottom: "0.25rem" }}>
+            <strong>{tollTrips}</strong> toll trip{tollTrips === 1 ? "" : "s"} recorded (all time).
+          </p>
+          <p className="muted small" style={{ margin: 0 }}>
+            {tier.hint} — in-app only, no SMS.
+          </p>
+        </div>
+      )}
+
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Profile</h2>
         <p>

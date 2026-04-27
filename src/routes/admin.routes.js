@@ -21,6 +21,7 @@ const {
   setOperatorPlazas,
   reconcileSample,
   updateAccountStatus,
+  operatorsPerformanceReport,
 } = require("../controllers/admin.expert.controller");
 
 // All admin routes require ADMIN role
@@ -36,6 +37,7 @@ router.get("/blocklist", listBlocklist);
 router.post("/blocklist", addBlocklist);
 router.patch("/blocklist/:id", updateBlocklist);
 
+router.get("/operators/performance", operatorsPerformanceReport);
 router.put("/operators/:operatorId/plazas", setOperatorPlazas);
 
 router.get("/users", getAllUsers);

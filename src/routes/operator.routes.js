@@ -7,6 +7,7 @@ const {
   endShift,
   currentShift,
   shiftSummary,
+  myOperatorStats,
 } = require("../controllers/operator.controller");
 
 router.use(authMiddleware, roleMiddleware(["OPERATOR", "ADMIN"]));
@@ -14,6 +15,7 @@ router.use(authMiddleware, roleMiddleware(["OPERATOR", "ADMIN"]));
 router.post("/shifts/start", startShift);
 router.post("/shifts/end", endShift);
 router.get("/shifts/current", currentShift);
+router.get("/stats/summary", myOperatorStats);
 router.get("/shifts/:id/summary", shiftSummary);
 
 module.exports = router;

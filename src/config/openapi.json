@@ -24,9 +24,11 @@
     "/api/operator/shifts/start": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Start shift" } },
     "/api/operator/shifts/end": { "post": { "security": [{ "bearerAuth": [] }], "summary": "End shift" } },
     "/api/operator/shifts/current": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Open shift" } },
+    "/api/operator/stats/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Operator dashboard: scans + revenue in range, shifts with totals" } },
     "/api/operator/shifts/{id}/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Shift totals" } },
     "/api/toll/charge": { "post": { "security": [{ "bearerAuth": [] }], "summary": "Charge toll (operator needs open shift)" } },
     "/api/admin/stats/summary": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Revenue stats" } },
+    "/api/admin/operators/performance": { "get": { "security": [{ "bearerAuth": [] }], "summary": "Per-operator scans, revenue, shifts (admin)" } },
     "/api/admin/system/health": { "get": { "security": [{ "bearerAuth": [] }], "summary": "DB + RPC" } },
     "/api/admin/export/transactions": { "get": { "security": [{ "bearerAuth": [] }], "summary": "CSV download" } },
     "/api/admin/blocklist": { "get": { "security": [{ "bearerAuth": [] }], "summary": "List blocks" }, "post": { "security": [{ "bearerAuth": [] }], "summary": "Add block" } }

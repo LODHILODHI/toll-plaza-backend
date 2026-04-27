@@ -1,6 +1,13 @@
 const { PrismaClient } = require("@prisma/client");
 const { getRpcHealth, getBalance } = require("../services/blockchain.service");
 const { writeAudit } = require("../utils/auditLog");
+const {
+  parseRange,
+  tollTxsInRangeForOperators,
+  aggregateOperatorRollup,
+  shiftsOverlappingRange,
+  enrichShiftsWithScanStats,
+} = require("../services/operatorAnalytics.service");
 
 const prisma = new PrismaClient();
 
@@ -345,6 +352,46 @@ const reconcileSample = async (req, res) => {
   }
 };
 
+// GET /api/admin/operators/performance?from=&to=&operatorId=
+// Per-operator toll scans (linked via shift), revenue in range, and shifts overlapping range with scan totals.
+const operatorsPerformanceReport = async (req, res) => {
+  try {
+    const { from, to } = parseRange(req.query);
+    const operatorId = req.query.operatorId || null;
+
+    const operators = await prisma.user.findMany({
+      where: { role: "OPERATOR", ...(operatorId ? { id: operatorId } : {}) },
+      select: { id: true, fullName: true, cnic: true, mobile: true },
+      orderBy: { fullName: "asc" },
+    });
+    const ids = operators.map((o) => o.id);
+    if (!ids.length) {
+      return res.json({ range: { from, to }, operators: [] });
+    }
+
+    const txs = await tollTxsInRangeForOperators(ids, from, to);
+    const rollup = aggregateOperatorRollup(txs);
+    const shifts = await shiftsOverlappingRange(ids, from, to);
+    const shiftRows = await enrichShiftsWithScanStats(shifts, from, to);
+    const shiftsByOp = new Map(ids.map((i) => [i, []]));
+    for (const row of shiftRows) {
+      shiftsByOp.get(row.operatorId).push(row);
+    }
+
+    const operatorsEnriched = operators.map((o) => ({
+      ...o,
+      scanCount: rollup.get(o.id)?.scanCount ?? 0,
+      totalRevenue: rollup.get(o.id)?.totalRevenue ?? 0,
+      shifts: shiftsByOp.get(o.id) || [],
+    }));
+
+    res.json({ range: { from, to }, operators: operatorsEnriched });
+  } catch (e) {
+    console.error("operatorsPerformanceReport", e);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 // PATCH /api/admin/users/:id/account-status  { accountStatus: ACTIVE|SUSPENDED }
 const updateAccountStatus = async (req, res) => {
   try {
@@ -394,4 +441,5 @@ module.exports = {
   setOperatorPlazas,
   reconcileSample,
   updateAccountStatus,
+  operatorsPerformanceReport,
 };

@@ -5,7 +5,26 @@ const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
+const { PrismaClient } = require("@prisma/client");
 const { initBlockchain } = require("./services/blockchain.service");
+
+async function logDatabaseStatus() {
+  const probe = new PrismaClient();
+  try {
+    await probe.$connect();
+    await probe.$queryRaw`SELECT 1`;
+    console.log("Database connected (Prisma → MySQL)");
+  } catch (err) {
+    console.error(
+      "Database connection failed:",
+      err.message || err,
+      "\nCheck DATABASE_URL in .env and that MySQL is running (e.g. port 3306)."
+    );
+    process.exit(1);
+  } finally {
+    await probe.$disconnect();
+  }
+}
 
 // Import routes
 const authRoutes = require("./routes/auth.routes");
@@ -101,12 +120,21 @@ function startServer(port, maxPort) {
   });
 }
 
-if (hasExplicitPort) {
-  if (!Number.isFinite(explicitPort) || explicitPort < 1) {
-    console.error("Invalid PORT in .env");
-    process.exit(1);
+async function main() {
+  await logDatabaseStatus();
+
+  if (hasExplicitPort) {
+    if (!Number.isFinite(explicitPort) || explicitPort < 1) {
+      console.error("Invalid PORT in .env");
+      process.exit(1);
+    }
+    startServer(explicitPort, explicitPort);
+  } else {
+    startServer(DEFAULT_API_PORT, DEFAULT_API_PORT + 10);
   }
-  startServer(explicitPort, explicitPort);
-} else {
-  startServer(DEFAULT_API_PORT, DEFAULT_API_PORT + 10);
 }
+
+main().catch((err) => {
+  console.error("Startup error:", err);
+  process.exit(1);
+});
